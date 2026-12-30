@@ -1,0 +1,33 @@
+name: Metavibora
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - jogo: Android
+            nome: Metavibora-Android
+          - jogo: Steam
+            nome: Metavibora-PC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          ZIP=$(for f in Metavibora*.zip; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -n | tail -n1 | cut -d' ' -f2-)
+          echo "Usando $ZIP"
+          unzip -o "$ZIP" -d mod
+      - run: cd mod && dotnet build Funcoes.csproj -c Release -p:Jogo=${{ matrix.jogo }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.nome }}
+          path: mod/bin/Release/net6.0/Metavibora.dll
